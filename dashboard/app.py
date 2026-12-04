@@ -336,5 +336,142 @@ elif page == "Data Quality":
         "are not treated as critical errors."
     )
 
+elif page == "Demand Forecasting":
+
+    st.caption("Product: FOODS_3_586 | Store: CA_3")
+
+    results = pd.read_csv(
+        ROOT / "data" / "forecast_results.csv"
+    )
+
+    future = pd.read_csv(
+        ROOT / "data" / "future_forecast.csv"
+    )
+
+    mae = (
+        results["actual_sales"]
+        - results["predicted_sales"]
+    ).abs().mean()
+
+    baseline_mae = (
+        results["actual_sales"]
+        - results["baseline_sales"]
+    ).abs().mean()
+
+    improvement = (
+        (baseline_mae - mae) / baseline_mae
+    ) * 100
+
+    c1, c2, c3 = st.columns(3)
+
+    c1.metric("Model MAE", f"{mae:.2f}")
+    c2.metric("Baseline MAE", f"{baseline_mae:.2f}")
+    c3.metric("Error Reduction", f"{improvement:.2f}%")
+
+    fig = px.line(
+        results,
+        x="wm_yr_wk",
+        y=[
+            "actual_sales",
+            "predicted_sales",
+            "baseline_sales"
+        ],
+        title="Actual vs Predicted Sales"
+    )
+
+    fig.update_xaxes(type="category")
+    st.plotly_chart(fig, width="stretch")
+    import joblib
+
+    model = joblib.load(
+        ROOT / "models" / "demand_forecast.pkl"
+    )
+
+    importance = pd.DataFrame({
+        "feature": model.feature_names_in_,
+        "importance": model.feature_importances_
+    })
+
+    importance = importance.sort_values(
+        "importance", ascending=False
+    )
+
+    st.subheader("Model Feature Importance")
+
+    fig = px.bar(
+        importance,
+        x="importance",
+        y="feature",
+        orientation="h",
+        color="importance",
+        color_continuous_scale="Blues",
+        title="Factors Influencing Demand Predictions"
+    )
+
+    fig.update_yaxes(autorange="reversed")
+    st.plotly_chart(fig, width="stretch")
+
+    st.caption(
+        "Feature importance indicates model reliance, "
+        "not causal relationships."
+    )
+    st.subheader("Forecasting Model Comparison")
+
+    comparison = pd.read_csv(
+        ROOT / "data" / "model_comparison.csv"
+    )
+
+    best = comparison.sort_values("MAE").iloc[0]
+
+    st.metric(
+        "Best Model on Test Data",
+        best["model"]
+    )
+
+    fig = px.bar(
+        comparison,
+        x="model",
+        y="MAE",
+        color="model",
+        text="MAE",
+        title="Forecasting Model Accuracy Comparison"
+    )
+
+    fig.update_layout(showlegend=False)
+
+    st.plotly_chart(fig, width="stretch")
+
+    st.dataframe(comparison, width="stretch")
+
+    st.caption(
+        "Lower MAE and RMSE indicate better performance. "
+        "Additional validation is required before "
+        "selecting the final forecasting model."
+    )
+    st.subheader("Four-Week Demand Forecast")
+
+    st.metric(
+        "Total Predicted Demand",
+        f"{future['predicted_units'].sum():,} units"
+    )
+
+    fig = px.bar(
+        future,
+        x="forecast_week",
+        y="predicted_units",
+        text="predicted_units",
+        title="Predicted Weekly Demand"
+    )
+
+    st.plotly_chart(fig, width="stretch")
+
+    st.dataframe(future, width="stretch")
+
+    st.caption(
+        "Experimental forecast following the last "
+        "complete historical week. Multi-week "
+        "accuracy has not yet been validated."
+    )
+
 else:
     st.info("Module under development.")

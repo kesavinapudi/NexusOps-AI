@@ -192,3 +192,6 @@ data/*.sqlite
 
 # Generated charts
 dashboard/*.png
+# Generated machine learning models
+models/*.pkl
+models/*.joblib
