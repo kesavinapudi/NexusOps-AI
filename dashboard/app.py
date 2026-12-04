@@ -767,3 +767,113 @@ elif page == "Inventory Optimization":
         file_name="inventory_decision_report.csv",
         mime="text/csv"
     )
+
+elif page == "AI Business Copilot":
+
+    import sys
+    import importlib
+
+    sys.path.insert(0, str(ROOT / "src"))
+
+    copilot = importlib.import_module(
+        "21_business_copilot"
+    )
+
+    grounded_ai = importlib.import_module(
+        "23_grounded_ai"
+    )
+
+    st.subheader("NexusOps AI Business Assistant")
+
+    st.caption(
+        "SQL analytics and local AI powered by "
+        "Ollama and Qwen 2.5."
+    )
+
+    mode = st.radio(
+        "Select analysis mode",
+        ["Verified SQL Analytics", "Local AI Analysis"],
+        horizontal=True
+    )
+
+    question = st.text_input(
+        "Ask a business question",
+        placeholder="Which category sells the most units?"
+    )
+
+    if st.button("Ask Copilot"):
+
+        if not question.strip():
+            st.warning("Please enter a question.")
+
+        elif mode == "Verified SQL Analytics":
+            answer = copilot.business_copilot(question)
+            st.write(answer)
+
+        else:
+            with st.spinner("Analyzing business data..."):
+                try:
+                    answer = grounded_ai.grounded_answer(
+                        question
+                    )
+                    st.text(answer)
+
+                    st.warning(
+                        "AI-generated analysis may contain "
+                        "errors. Verify against SQL results."
+                    )
+
+                except Exception:
+                    st.warning(
+                        "Local AI unavailable. "
+                        "Using SQL analytics instead."
+                    )
+                    st.write(
+                        copilot.business_copilot(question)
+                    )
+
+    st.markdown("### Example Questions")
+
+    st.markdown("""
+    - What is the top product? (SQL mode)
+    - Which is the best store?
+    - What are the total sales?
+    - Which category sells the most units?
+    - Compare sales across stores.
+    """)
+
+    import sys
+    import importlib
+
+    sys.path.insert(0, str(ROOT / "src"))
+
+    copilot = importlib.import_module(
+        "21_business_copilot"
+    )
+
+    st.subheader("Business Intelligence Assistant")
+
+    st.caption(
+        "Ask questions about historical retail sales. "
+        "Currently powered by rule-based SQL analytics."
+    )
+
+    question = st.text_input(
+        "Ask a business question",
+        placeholder="What is the top product?"
+    )
+
+    if st.button("Ask Copilot"):
+        if question.strip():
+            answer = copilot.business_copilot(question)
+            st.success(answer)
+        else:
+            st.warning("Please enter a question.")
+
+    st.markdown("### Example Questions")
+
+    st.markdown("""
+    - What is the top product?
+    - Which is the best store?
+    - What are the total sales?
+    """)
