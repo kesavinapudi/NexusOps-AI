@@ -185,3 +185,10 @@ data/*.zip
 
 # Virtual environment
 .venv/
+# Local database files
+data/*.db
+data/*.db-*
+data/*.sqlite
+
+# Generated charts
+dashboard/*.png
