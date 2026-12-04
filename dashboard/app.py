@@ -473,5 +473,297 @@ elif page == "Demand Forecasting":
         "accuracy has not yet been validated."
     )
 
-else:
-    st.info("Module under development.")
+elif page == "Inventory Optimization":
+
+    import math
+    from statistics import NormalDist
+
+    st.caption("Product: FOODS_3_586 | Store: CA_3")
+    st.warning("Inventory and supplier inputs are simulated.")
+
+    history = pd.read_csv(
+        ROOT / "data" / "forecasting_data.csv"
+    ).iloc[1:-1]
+
+    forecast = pd.read_csv(
+        ROOT / "data" / "future_forecast.csv"
+    )
+
+    demand = forecast["predicted_units"].mean()
+    demand_std = history["units_sold"].std()
+
+    c1, c2, c3 = st.columns(3)
+
+    stock = c1.number_input(
+        "Current Inventory", min_value=0, value=600
+    )
+
+    lead = c2.slider(
+        "Lead Time (Weeks)", 1, 4, 2
+    )
+
+    service = c3.slider(
+        "Target Service Level (%)", 90, 99, 95
+    )
+
+    z = NormalDist().inv_cdf(service / 100)
+
+    safety = math.ceil(
+        z * demand_std * math.sqrt(lead)
+    )
+
+    reorder = math.ceil(demand * lead + safety)
+
+    c1, c2, c3 = st.columns(3)
+
+    c1.metric("Weekly Demand", f"{demand:.2f}")
+    c2.metric("Safety Stock", f"{safety:,}")
+    c3.metric("Reorder Point", f"{reorder:,}")
+
+    if stock <= reorder:
+        st.error("Recommendation: REORDER NOW")
+    else:
+        st.success("Recommendation: MONITOR INVENTORY")
+
+    st.caption(
+        "Assumes fixed lead time, independent demand "
+        "and no outstanding orders or backorders."
+    )
+
+    st.divider()
+    st.subheader("Economic Order Quantity Calculator")
+
+    c1, c2, c3 = st.columns(3)
+
+    ordering_cost = c1.number_input(
+        "Ordering Cost ($)",
+        min_value=1.0,
+        value=50.0
+    )
+
+    holding_cost = c2.number_input(
+        "Annual Holding Cost per Unit ($)",
+        min_value=0.01,
+        value=2.0
+    )
+
+    unit_cost = c3.number_input(
+        "Purchase Cost per Unit ($)",
+        min_value=0.01,
+        value=1.20
+    )
+
+    annual_demand = demand * 52
+
+    eoq = math.ceil(
+        math.sqrt(
+            2 * annual_demand * ordering_cost
+            / holding_cost
+        )
+    )
+
+    annual_cost = (
+        annual_demand / eoq * ordering_cost
+        + eoq / 2 * holding_cost
+    )
+
+    c1, c2, c3 = st.columns(3)
+
+    c1.metric("Optimal Order Quantity", f"{eoq:,}")
+    c2.metric("Annual Relevant Cost", f"${annual_cost:,.2f}")
+    c3.metric("Purchase Cost per Order", f"${eoq * unit_cost:,.2f}")
+
+    st.caption(
+        "Simulated costs and annualized forecast demand. "
+        "Annual relevant cost excludes purchasing "
+        "and safety stock holding costs."
+    )
+
+    st.divider()
+    st.subheader("Inventory Cost Analysis")
+
+    import numpy as np
+
+    quantities = np.linspace(
+        max(1, eoq / 4), eoq * 3, 281
+    )
+
+    costs = pd.DataFrame({
+        "Order Quantity": quantities
+    })
+
+    costs["Ordering Cost"] = (
+        annual_demand / quantities * ordering_cost
+    )
+
+    costs["Holding Cost"] = (
+        quantities / 2 * holding_cost
+    )
+
+    costs["Total Cost"] = (
+        costs["Ordering Cost"]
+        + costs["Holding Cost"]
+    )
+
+    fig = px.line(
+        costs,
+        x="Order Quantity",
+        y=[
+            "Ordering Cost",
+            "Holding Cost",
+            "Total Cost"
+        ],
+        title="Annual Inventory Cost Optimization"
+    )
+
+    fig.add_vline(
+        x=eoq,
+        line_dash="dash",
+        annotation_text=f"EOQ: {eoq:,}"
+    )
+
+    fig.update_layout(
+        yaxis_title="Annual Cost ($)"
+    )
+
+    st.plotly_chart(fig, width="stretch")
+
+    st.caption(
+        "Cost curves update automatically when "
+        "the simulated cost inputs change."
+    )
+
+
+    st.divider()
+    st.subheader("Stockout Risk Simulation")
+
+    rng = np.random.default_rng(42)
+
+    simulated_demand = rng.normal(
+        loc=demand * lead,
+        scale=demand_std * math.sqrt(lead),
+        size=10000
+    )
+
+    simulated_demand = np.maximum(
+        simulated_demand, 0
+    )
+
+    risk = np.mean(
+        simulated_demand > stock
+    ) * 100
+
+    shortage = np.maximum(
+        simulated_demand - stock, 0
+    ).mean()
+
+    c1, c2, c3 = st.columns(3)
+
+    c1.metric("Simulations", "10,000")
+    c2.metric("Stockout Risk", f"{risk:.2f}%")
+    c3.metric("Expected Shortage", f"{shortage:.2f}")
+
+    fig = px.histogram(
+        x=simulated_demand,
+        nbins=50,
+        title="Simulated Lead-Time Demand",
+        labels={"x": "Demand (Units)"}
+    )
+
+    fig.add_vline(
+        x= stock,
+        line_dash="dash",
+        annotation_text="Current Inventory"
+    )
+
+    st.plotly_chart(fig, width="stretch")
+
+    st.caption(
+        "Monte Carlo simulation assuming normally "
+        "distributed demand and fixed lead time."
+    )
+
+    st.divider()
+    st.subheader("Inventory Risk Comparison")
+
+    stock_levels = np.unique(
+        np.array([600, 800, 1000, reorder, 1400, stock])
+    )
+
+    risk_data = pd.DataFrame({
+        "Inventory": stock_levels,
+        "Stockout Risk (%)": [
+            np.mean(simulated_demand > level) * 100
+            for level in stock_levels
+        ],
+        "Expected Shortage": [
+            np.maximum(
+                simulated_demand - level, 0
+            ).mean()
+            for level in stock_levels
+        ]
+    })
+
+    fig = px.bar(
+        risk_data,
+        x="Inventory",
+        y="Stockout Risk (%)",
+        color="Stockout Risk (%)",
+        color_continuous_scale="RdYlGn_r",
+        title="Stockout Risk by Inventory Level"
+    )
+
+    fig.add_hline(
+        y=100-service,
+        line_dash="dash",
+        annotation_text="Target Risk"
+    )
+
+    st.plotly_chart(fig, width="stretch")
+
+    st.dataframe(
+        risk_data.round(2),
+        width="stretch",
+        hide_index=True
+    )
+
+    st.caption(
+        "Risk estimates are based on simulated demand, "
+        "not actual inventory records."
+    )
+
+    st.divider()
+    st.subheader("Inventory Decision Report")
+
+    report = pd.DataFrame([{
+        "Product": "FOODS_3_586",
+        "Store": "CA_3",
+        "Current Stock": stock,
+        "Weekly Demand": round(demand, 2),
+        "Lead Time": lead,
+        "Target Service Level": service,
+        "Safety Stock": safety,
+        "Reorder Point": reorder,
+        "Recommended Order Quantity": eoq,
+        "Stockout Risk (%)": round(risk, 2),
+        "Expected Shortage": round(shortage, 2),
+        "Annual Relevant Cost": round(annual_cost, 2),
+        "Recommendation": (
+            "REORDER NOW" if stock <= reorder
+            else "MONITOR INVENTORY"
+        ),
+        "Data Type": "Simulated inventory scenario"
+    }])
+
+    st.dataframe(
+        report,
+        width="stretch",
+        hide_index=True
+    )
+
+    st.download_button(
+        "Download Inventory Decision Report",
+        data=report.to_csv(index=False),
+        file_name="inventory_decision_report.csv",
+        mime="text/csv"
+    )
