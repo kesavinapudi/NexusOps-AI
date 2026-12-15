@@ -53,15 +53,13 @@ def sales_summary():
             status_code=503,
             detail="Database unavailable"
         )
-    
-
 @app.get("/sales/stores")
 def sales_by_store():
     try:
-        with sqlite3.connect(
-            "file:data/nexusops.db?mode=ro",
+        with closing(sqlite3.connect(
+            DB_PATH.as_uri() + "?mode=ro",
             uri=True
-        ) as conn:
+        )) as conn:
             conn.row_factory = sqlite3.Row
 
             results = conn.execute("""
@@ -81,4 +79,7 @@ def sales_by_store():
             status_code=503,
             detail="Database unavailable"
         )
+    
+
+
     
