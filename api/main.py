@@ -1,3 +1,4 @@
+from pydantic import BaseModel, Field
 import sqlite3
 from pathlib import Path
 from contextlib import closing
@@ -78,6 +79,25 @@ def sales_by_store():
         raise HTTPException(
             status_code=503,
             detail="Database unavailable"
+        )
+    from pydantic import BaseModel, Field
+from urllib.error import URLError
+
+
+class AgentRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=2000)
+
+
+@app.post("/ai/ask")
+def ask_agent(request: AgentRequest):
+    from api.ai_agent import run_agent
+
+    try:
+        return run_agent(request.question)
+    except (URLError, TimeoutError):
+        raise HTTPException(
+            status_code=503,
+            detail="Local AI service unavailable"
         )
     
 

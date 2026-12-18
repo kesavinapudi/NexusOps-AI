@@ -124,3 +124,4 @@ websockets==17.4
 widgetsnbextension==4.0.16
 fastapi==0.168.1
 pytest==9.2.0
+mcp==1.30.0

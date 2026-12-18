@@ -1,0 +1,11 @@
+services:
+  nexusops-api:
+    build: .
+    container_name: nexusops-api
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./data:/app/data:ro
+    environment:
+      OLLAMA_URL: http://host.docker.internal:11434/api/generate
+    restart: unless-stopped

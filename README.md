@@ -14,7 +14,7 @@ NexusOps AI is an end-to-end analytics and AI portfolio project that combines re
 | Historical units sold | 66,927,173 |
 | Weekly sales records | 8,476,220 |
 | Pricing records | 6,841,121 |
-| Automated tests passed | 15 |
+| Automated tests passed | 20 |
 | Interactive dashboard modules | 8 |
 
 ## Platform Features
@@ -41,7 +41,7 @@ Random Forest achieved an 11.71% reduction in MAE compared with the previous-wee
 
 ## Technology Stack
 
-Python, SQL, SQLite, Pandas, NumPy, Scikit-learn, Streamlit, Plotly, Matplotlib, Ollama, Qwen 2.5, Git and GitHub.
+Python, SQL, SQLite, Pandas, NumPy, Scikit-learn, Streamlit, Plotly, Matplotlib, FastAPI, REST APIs, MCP, Ollama, Qwen 2.5, Docker, Docker Compose, Pytest, Git and GitHub.
 
 ## System Architecture
 
@@ -102,7 +102,7 @@ Windows users can also run launch_dashboard.bat.
 ## Automated Testing
 
 ```bash
-python -m unittest discover -s tests -v
+python -m pytest -q
 ```
 
 ## Limitations
@@ -118,6 +118,91 @@ python -m unittest discover -s tests -v
 ## License
 
 MIT License for project source code. The original dataset remains subject to its respective terms.
+## AI Agent and Backend Architecture
+
+NexusOps AI extends retail analytics into an AI-powered
+decision-support platform with verified SQL-backed tools.
+
+### Backend Capabilities
+
+- FastAPI REST endpoints
+- Local LLM integration using Ollama and Qwen 2.5
+- Model-directed tool selection
+- Model Context Protocol (MCP) server
+- Read-only SQLite database access
+- Allowlisted AI tool execution
+- Docker-based API deployment
+
+### System Architecture
+
+```mermaid
+flowchart TD
+    A[User] --> B[Streamlit Dashboard]
+    A --> C[FastAPI]
+    C --> D[AI Agent]
+    D --> E[Ollama LLM]
+    E --> D
+    D --> F[Approved Tools]
+    G[MCP Client] --> H[MCP Server]
+    H --> F
+    F --> I[(SQLite Database)]
+    B --> I
+```
+
+### API Endpoints
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | /health | Service health |
+| GET | /sales/summary | Overall sales metrics |
+| GET | /sales/stores | Store performance |
+| POST | /ai/ask | AI-powered analytics |
+
+### Docker Deployment
+
+Prerequisites: Docker Desktop, Ollama, the qwen2.5:3b
+model, and the populated data/nexusops.db database.
+
+```bash
+docker compose up --build -d
+```
+
+API documentation: http://localhost:8000/docs
+
+### MCP Integration
+
+Start the MCP server:
+
+```bash
+python -m api.mcp_server
+```
+
+Available tools:
+
+- sales_summary
+- store_performance
+- top_store
+
+### Automated Testing
+
+```bash
+python -m pytest -q
+```
+
+Validation results:
+
+- 20 automated tests passed
+- MCP client-server communication verified
+- Docker API deployment verified
+- End-to-end Ollama integration verified
+- Unauthorized tool rejection tested
+
+### Deployment Scope
+
+The API is containerized and locally verified.
+Ollama runs on the host machine.
+Public cloud deployment is not currently included.
+
 
 ## Author
 

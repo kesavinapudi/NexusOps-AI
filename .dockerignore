@@ -1,0 +1,12 @@
+.venv/
+.git/
+.gitignore
+__pycache__/
+**/__pycache__/
+.pytest_cache/
+data/
+models/
+notebooks/
+.env
+*.pyc
+practice_forecast.py
